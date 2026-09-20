@@ -1,5 +1,6 @@
 package com.example.moviereservation.dto;
 
+import com.example.moviereservation.model.Role;
 import com.example.moviereservation.model.User;
 
 import java.time.LocalDateTime;
@@ -10,16 +11,18 @@ public class UserResponse {
     private String username;
     private String email;
     private String fullName;
+    private Role role;
     private LocalDateTime createdAt;
 
     public UserResponse() {
     }
 
-    public UserResponse(Long id, String username, String email, String fullName, LocalDateTime createdAt) {
+    public UserResponse(Long id, String username, String email, String fullName, Role role, LocalDateTime createdAt) {
         this.id = id;
         this.username = username;
         this.email = email;
         this.fullName = fullName;
+        this.role = role;
         this.createdAt = createdAt;
     }
 
@@ -29,6 +32,7 @@ public class UserResponse {
                 user.getUsername(),
                 user.getEmail(),
                 user.getFullName(),
+                user.getRole(),
                 user.getCreatedAt()
         );
     }
@@ -63,6 +67,14 @@ public class UserResponse {
 
     public void setFullName(String fullName) {
         this.fullName = fullName;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public void setRole(Role role) {
+        this.role = role;
     }
 
     public LocalDateTime getCreatedAt() {

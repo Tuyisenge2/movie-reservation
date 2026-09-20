@@ -6,6 +6,7 @@ import com.example.moviereservation.dto.RegisterRequest;
 import com.example.moviereservation.dto.UserResponse;
 import com.example.moviereservation.exception.InvalidCredentialsException;
 import com.example.moviereservation.exception.UserAlreadyExistsException;
+import com.example.moviereservation.model.Role;
 import com.example.moviereservation.model.User;
 import com.example.moviereservation.repository.UserRepository;
 import org.slf4j.Logger;
@@ -43,11 +44,12 @@ public class AuthService {
         user.setEmail(request.getEmail());
         user.setPasswordHash(hashedPassword);
         user.setFullName(request.getFullName());
+        user.setRole(Role.USER); // Enforce secure default USER role for self-registration
 
         User saved = userRepository.save(user);
-        logger.info("Registered new user with ID: {} and username: {}", saved.getId(), saved.getUsername());
+        logger.info("Registered new user with ID: {}, username: {}, role: {}", saved.getId(), saved.getUsername(), saved.getRole());
 
-        String token = jwtService.generateToken(saved.getUsername());
+        String token = jwtService.generateToken(saved.getUsername(), saved.getRole().name());
         return new AuthResponse(token, UserResponse.fromUser(saved));
     }
 
@@ -59,8 +61,8 @@ public class AuthService {
             throw new InvalidCredentialsException("Invalid username or password");
         }
 
-        logger.info("User logged in successfully: {}", user.getUsername());
-        String token = jwtService.generateToken(user.getUsername());
+        logger.info("User logged in successfully: {}, role: {}", user.getUsername(), user.getRole());
+        String token = jwtService.generateToken(user.getUsername(), user.getRole().name());
         return new AuthResponse(token, UserResponse.fromUser(user));
     }
 }

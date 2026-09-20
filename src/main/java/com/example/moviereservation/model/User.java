@@ -23,18 +23,23 @@ public class User {
     @Column(name = "full_name")
     private String fullName;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Role role = Role.USER;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     public User() {
     }
 
-    public User(Long id, String username, String email, String passwordHash, String fullName, LocalDateTime createdAt) {
+    public User(Long id, String username, String email, String passwordHash, String fullName, Role role, LocalDateTime createdAt) {
         this.id = id;
         this.username = username;
         this.email = email;
         this.passwordHash = passwordHash;
         this.fullName = fullName;
+        this.role = role != null ? role : Role.USER;
         this.createdAt = createdAt != null ? createdAt : LocalDateTime.now();
     }
 
@@ -42,6 +47,9 @@ public class User {
     protected void onCreate() {
         if (this.createdAt == null) {
             this.createdAt = LocalDateTime.now();
+        }
+        if (this.role == null) {
+            this.role = Role.USER;
         }
     }
 
@@ -83,6 +91,14 @@ public class User {
 
     public void setFullName(String fullName) {
         this.fullName = fullName;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public void setRole(Role role) {
+        this.role = role;
     }
 
     public LocalDateTime getCreatedAt() {
