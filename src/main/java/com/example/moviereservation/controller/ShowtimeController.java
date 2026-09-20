@@ -1,6 +1,8 @@
 package com.example.moviereservation.controller;
 
+import com.example.moviereservation.model.Role;
 import com.example.moviereservation.model.Showtime;
+import com.example.moviereservation.security.RequireRole;
 import com.example.moviereservation.service.ShowtimeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,6 +44,7 @@ public class ShowtimeController {
     }
 
     @PostMapping
+    @RequireRole(Role.ADMIN)
     public ResponseEntity<Showtime> createShowtime(@RequestBody Showtime showtime) {
         logger.info("Creating new showtime");
         Showtime created = showtimeService.createShowtime(showtime);
@@ -49,6 +52,7 @@ public class ShowtimeController {
     }
 
     @PutMapping("/{id}")
+    @RequireRole(Role.ADMIN)
     public ResponseEntity<Showtime> updateShowtime(@PathVariable Long id, @RequestBody Showtime showtime) {
         logger.info("Updating showtime with ID: {}", id);
         return showtimeService.updateShowtime(id, showtime)
@@ -57,6 +61,7 @@ public class ShowtimeController {
     }
 
     @DeleteMapping("/{id}")
+    @RequireRole(Role.ADMIN)
     public ResponseEntity<Void> deleteShowtime(@PathVariable Long id) {
         logger.info("Deleting showtime with ID: {}", id);
         if (showtimeService.deleteShowtime(id)) {
