@@ -1,7 +1,13 @@
 package com.example.moviereservation.controller;
 
+import com.example.moviereservation.dto.BookingResponse;
+import com.example.moviereservation.dto.CreateBookingRequest;
+import com.example.moviereservation.exception.InvalidCredentialsException;
 import com.example.moviereservation.model.Booking;
+import com.example.moviereservation.model.User;
+import com.example.moviereservation.repository.UserRepository;
 import com.example.moviereservation.service.BookingService;
+import com.example.moviereservation.service.JwtService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -16,9 +22,13 @@ public class BookingController {
 
     private static final Logger logger = LoggerFactory.getLogger(BookingController.class);
     private final BookingService bookingService;
+    private final JwtService jwtService;
+    private final UserRepository userRepository;
 
-    public BookingController(BookingService bookingService) {
+    public BookingController(BookingService bookingService, JwtService jwtService, UserRepository userRepository) {
         this.bookingService = bookingService;
+        this.jwtService = jwtService;
+        this.userRepository = userRepository;
     }
 
     @GetMapping
@@ -41,19 +51,40 @@ public class BookingController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @PostMapping
-    public ResponseEntity<Booking> createBooking(@RequestBody Booking booking) {
-        logger.info("Creating new booking");
-        Booking created = bookingService.createBooking(booking);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    @GetMapping("/{id}/details")
+    public ResponseEntity<BookingResponse> getBookingDetails(@PathVariable Long id) {
+        logger.info("Fetching detailed booking response for ID: {}", id);
+        return ResponseEntity.ok(bookingService.getBookingResponse(id));
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<Booking> updateBooking(@PathVariable Long id, @RequestBody Booking booking) {
-        logger.info("Updating booking with ID: {}", id);
-        return bookingService.updateBooking(id, booking)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+    @PostMapping("/reserve")
+    public ResponseEntity<BookingResponse> createPendingBooking(
+            @RequestHeader("Authorization") String authHeader,
+            @RequestBody CreateBookingRequest request) {
+        logger.info("Creating multi-seat pending booking for showtime ID: {}", request.getShowtimeId());
+        User user = resolveUserFromToken(authHeader);
+        BookingResponse response = bookingService.createPendingBooking(user, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/{id}/confirm")
+    public ResponseEntity<BookingResponse> confirmBooking(
+            @RequestHeader("Authorization") String authHeader,
+            @PathVariable Long id) {
+        logger.info("Confirming checkout for booking ID: {}", id);
+        User user = resolveUserFromToken(authHeader);
+        BookingResponse response = bookingService.confirmBooking(id, user);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<BookingResponse> cancelBooking(
+            @RequestHeader("Authorization") String authHeader,
+            @PathVariable Long id) {
+        logger.info("Cancelling booking ID: {}", id);
+        User user = resolveUserFromToken(authHeader);
+        BookingResponse response = bookingService.cancelBooking(id, user);
+        return ResponseEntity.ok(response);
     }
 
     @DeleteMapping("/{id}")
@@ -64,5 +95,19 @@ public class BookingController {
         }
         return ResponseEntity.notFound().build();
     }
-}
 
+    private User resolveUserFromToken(String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            throw new InvalidCredentialsException("Authorization token is missing or malformed");
+        }
+        String token = authHeader.substring(7);
+        String username;
+        try {
+            username = jwtService.extractUsername(token);
+        } catch (Exception e) {
+            throw new InvalidCredentialsException("Invalid or expired token");
+        }
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new InvalidCredentialsException("User not found from token"));
+    }
+}
