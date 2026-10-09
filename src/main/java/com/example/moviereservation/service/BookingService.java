@@ -155,6 +155,43 @@ public class BookingService {
     }
 
     @Transactional
+    public BookingResponse confirmPaidBooking(Long bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new IllegalArgumentException("Booking not found with ID: " + bookingId));
+
+        if (booking.getStatus() == BookingStatus.CONFIRMED) {
+            return getBookingResponse(bookingId);
+        }
+
+        if (booking.getStatus() != BookingStatus.PENDING) {
+            throw new IllegalStateException("Only pending bookings can be confirmed after payment");
+        }
+
+        booking.setStatus(BookingStatus.CONFIRMED);
+        List<Reservation> reservations = reservationRepository.findByBookingId(bookingId);
+        List<MovieSeat> movieSeats = new ArrayList<>();
+        Showtime showtime = null;
+
+        for (Reservation reservation : reservations) {
+            reservation.setStatus(ReservationStatus.CONFIRMED);
+
+            MovieSeat seat = reservation.getMovieSeat();
+            seat.setStatus(SeatStatus.BOOKED);
+            movieSeats.add(seat);
+
+            if (showtime == null) {
+                showtime = seat.getShowtime();
+            }
+        }
+
+        bookingRepository.save(booking);
+        reservationRepository.saveAll(reservations);
+        movieSeatRepository.saveAll(movieSeats);
+
+        return mapToBookingResponse(booking, reservations, showtime);
+    }
+
+    @Transactional
     public BookingResponse cancelBooking(Long bookingId, User user) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new IllegalArgumentException("Booking not found with ID: " + bookingId));

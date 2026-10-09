@@ -1,0 +1,15 @@
+/* THESIS: A projectionist's cue sheet makes live booking state legible and refuses the generic streaming-service grid.
+OWN-WORLD: Black and white fields, one safety-orange action color, hard rules, numbered geometry, compact mono labels.
+STORY: Choose a film, lock a showtime, read the room, reserve seats, leave with a clear ticket.
+FIRST VIEWPORT: Compact black masthead, schedule-like title band, then content led by real movie and seat data.
+FORM: Cue-sheet operations interface; seed 53bda36b, staged around the seat map. */
+@import "tailwindcss";
+:root { --background: #ffffff; --foreground: #090909; --accent: #ff4d00; }
+@theme inline { --color-background: var(--background); --color-foreground: var(--foreground); --color-accent: var(--accent); --font-sans: var(--font-geist-sans); --font-mono: var(--font-geist-mono); }
+* { border-color: color-mix(in srgb, #090909 16%, transparent); }
+html { background: var(--background); }
+body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-geist-sans), Arial, sans-serif; }
+::selection { background: var(--accent); color: white; }
+a { text-underline-offset: 3px; }
+.hatch { background-image: repeating-linear-gradient(135deg, transparent 0 5px, currentColor 5px 7px, transparent 7px 12px); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }

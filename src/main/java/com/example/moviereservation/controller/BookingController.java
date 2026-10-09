@@ -4,8 +4,10 @@ import com.example.moviereservation.dto.BookingResponse;
 import com.example.moviereservation.dto.CreateBookingRequest;
 import com.example.moviereservation.exception.InvalidCredentialsException;
 import com.example.moviereservation.model.Booking;
+import com.example.moviereservation.model.Role;
 import com.example.moviereservation.model.User;
 import com.example.moviereservation.repository.UserRepository;
+import com.example.moviereservation.security.RequireRole;
 import com.example.moviereservation.service.BookingService;
 import com.example.moviereservation.service.JwtService;
 import org.slf4j.Logger;
@@ -32,6 +34,7 @@ public class BookingController {
     }
 
     @GetMapping
+    @RequireRole(Role.ADMIN)
     public ResponseEntity<List<Booking>> getAllBookings() {
         logger.info("Fetching all bookings");
         return ResponseEntity.ok(bookingService.getAllBookings());
@@ -65,16 +68,6 @@ public class BookingController {
         User user = resolveUserFromToken(authHeader);
         BookingResponse response = bookingService.createPendingBooking(user, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
-    }
-
-    @PostMapping("/{id}/confirm")
-    public ResponseEntity<BookingResponse> confirmBooking(
-            @RequestHeader("Authorization") String authHeader,
-            @PathVariable Long id) {
-        logger.info("Confirming checkout for booking ID: {}", id);
-        User user = resolveUserFromToken(authHeader);
-        BookingResponse response = bookingService.confirmBooking(id, user);
-        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/{id}/cancel")

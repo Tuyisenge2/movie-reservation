@@ -1,6 +1,8 @@
 package com.example.moviereservation.controller;
 
 import com.example.moviereservation.model.Movie;
+import com.example.moviereservation.model.Role;
+import com.example.moviereservation.security.RequireRole;
 import com.example.moviereservation.service.MovieService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,6 +41,7 @@ public class MovieController {
     }
 
     @PostMapping
+    @RequireRole(Role.ADMIN)
     public ResponseEntity<Movie> createMovie(@RequestBody Movie movie) {
         logger.info("Creating a new movie: '{}'", movie.getTitle());
         Movie created = movieService.createMovie(movie);
@@ -47,6 +50,7 @@ public class MovieController {
     }
 
     @PutMapping("/{id}")
+    @RequireRole(Role.ADMIN)
     public ResponseEntity<Movie> updateMovie(@PathVariable Long id, @RequestBody Movie movie) {
         logger.info("Updating movie with ID: {}", id);
         return movieService.updateMovie(id, movie)
@@ -61,6 +65,7 @@ public class MovieController {
     }
 
     @DeleteMapping("/{id}")
+    @RequireRole(Role.ADMIN)
     public ResponseEntity<Void> deleteMovie(@PathVariable Long id) {
         logger.info("Deleting movie with ID: {}", id);
         if (movieService.deleteMovie(id)) {
