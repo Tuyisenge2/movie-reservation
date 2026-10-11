@@ -14,7 +14,11 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = { title: { default: "FRAME — Movie reservations", template: "%s — FRAME" }, description: "Choose a movie, a showtime, and the exact seats you want." };
+export const metadata: Metadata = {
+  title: { default: "FRAME — Movie reservations", template: "%s — FRAME" },
+  description: "Choose a movie, a showtime, and the exact seats you want.",
+  icons: { icon: "/icon.svg" },
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
