@@ -115,8 +115,8 @@ public class AdminService {
 
         return new AdminBookingResponse(
                 booking.getId(),
-                user.getUsername(),
-                user.getFullName(),
+                user == null ? "Guest" : user.getUsername(),
+                user == null ? booking.getGuestFullName() + " — " + booking.getGuestEmail() : user.getFullName(),
                 booking.getTotalPrice(),
                 booking.getStatus().name(),
                 seats,

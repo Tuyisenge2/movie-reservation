@@ -41,12 +41,21 @@ public class BookingController {
     }
 
     @GetMapping("/user/{userId}")
-    public ResponseEntity<List<Booking>> getBookingsByUserId(@PathVariable Long userId) {
+    public ResponseEntity<List<Booking>> getBookingsByUserId(
+            @RequestHeader("Authorization") String authHeader,
+            @PathVariable Long userId) {
         logger.info("Fetching bookings for user ID: {}", userId);
+
+        User user = resolveUserFromToken(authHeader);
+        if (!user.getId().equals(userId) && user.getRole() != Role.ADMIN) {
+            throw new InvalidCredentialsException("You cannot view another user's bookings");
+        }
+
         return ResponseEntity.ok(bookingService.getBookingsByUserId(userId));
     }
 
     @GetMapping("/{id}")
+    @RequireRole(Role.ADMIN)
     public ResponseEntity<Booking> getBookingById(@PathVariable Long id) {
         logger.info("Fetching booking with ID: {}", id);
         return bookingService.getBookingById(id)
@@ -55,17 +64,21 @@ public class BookingController {
     }
 
     @GetMapping("/{id}/details")
-    public ResponseEntity<BookingResponse> getBookingDetails(@PathVariable Long id) {
+    public ResponseEntity<BookingResponse> getBookingDetails(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestHeader(value = "X-Booking-Access-Token", required = false) String guestAccessToken,
+            @PathVariable Long id) {
         logger.info("Fetching detailed booking response for ID: {}", id);
-        return ResponseEntity.ok(bookingService.getBookingResponse(id));
+        return ResponseEntity.ok(
+                bookingService.getBookingResponse(id, resolveOptionalUser(authHeader), guestAccessToken));
     }
 
     @PostMapping("/reserve")
     public ResponseEntity<BookingResponse> createPendingBooking(
-            @RequestHeader("Authorization") String authHeader,
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
             @RequestBody CreateBookingRequest request) {
         logger.info("Creating multi-seat pending booking for showtime ID: {}", request.getShowtimeId());
-        User user = resolveUserFromToken(authHeader);
+        User user = resolveOptionalUser(authHeader);
         BookingResponse response = bookingService.createPendingBooking(user, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -81,6 +94,7 @@ public class BookingController {
     }
 
     @DeleteMapping("/{id}")
+    @RequireRole(Role.ADMIN)
     public ResponseEntity<Void> deleteBooking(@PathVariable Long id) {
         logger.info("Deleting booking with ID: {}", id);
         if (bookingService.deleteBooking(id)) {
@@ -102,5 +116,13 @@ public class BookingController {
         }
         return userRepository.findByUsername(username)
                 .orElseThrow(() -> new InvalidCredentialsException("User not found from token"));
+    }
+
+    private User resolveOptionalUser(String authHeader) {
+        if (authHeader == null || authHeader.isBlank()) {
+            return null;
+        }
+
+        return resolveUserFromToken(authHeader);
     }
 }

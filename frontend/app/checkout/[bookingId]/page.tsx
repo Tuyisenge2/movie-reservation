@@ -1,15 +1,15 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { LoaderCircle, Ticket } from "lucide-react";
-import { Protected } from "@/components/protected";
 import { useAuth } from "@/components/auth-provider";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { ApiError } from "@/lib/api-client";
+import { bookingAccess } from "@/lib/guest-booking-access";
 import type { BookingResponse, PaymentStatus } from "@/types";
 
 function paymentErrorMessage(cause: unknown) {
@@ -26,7 +26,7 @@ function paymentErrorMessage(cause: unknown) {
 
 function CheckoutPageContent() {
   const { bookingId } = useParams<{ bookingId: string }>();
-  const { session } = useAuth();
+  const { session, ready } = useAuth();
   const id = Number(bookingId);
   const cancellationHandled = useRef(false);
 
@@ -40,10 +40,24 @@ function CheckoutPageContent() {
   const [cancellationAttemptId, setCancellationAttemptId] = useState<number>();
   const [error, setError] = useState("");
 
+  const access = useMemo(
+    () => bookingAccess(id, session?.token),
+    [id, session?.token],
+  );
+  const hasBookingAccess = Boolean(access.authToken || access.guestAccessToken);
+
   useEffect(() => {
+    if (!ready || !hasBookingAccess) {
+      if (ready) {
+        setLoading(false);
+        setError("This booking is not available in this browser session. Sign in to access your account booking, or return to the browser where you made this guest booking.");
+      }
+      return;
+    }
+
     void Promise.resolve().then(async () => {
       try {
-        const result = await api.bookingDetails(id);
+        const result = await api.bookingDetails(id, access);
         setBooking(result);
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "Could not load booking");
@@ -51,15 +65,15 @@ function CheckoutPageContent() {
         setLoading(false);
       }
     });
-  }, [id]);
+  }, [access, hasBookingAccess, id, ready]);
 
   useEffect(() => {
-    if (!session) {
+    if (!ready || !hasBookingAccess) {
       return;
     }
 
-    void api.paymentStatus(session.token, id).then(setPaymentStatus).catch(() => undefined);
-  }, [id, session]);
+    void api.paymentStatus(access, id).then(setPaymentStatus).catch(() => undefined);
+  }, [access, hasBookingAccess, id, ready]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -74,7 +88,7 @@ function CheckoutPageContent() {
   useEffect(() => {
     if (
       !returnedFromCancelledPayment
-      || !session
+      || !hasBookingAccess
       || cancellationAttemptId === undefined
       || cancellationHandled.current
     ) {
@@ -86,7 +100,7 @@ function CheckoutPageContent() {
     setError("");
 
     void api
-      .cancelCheckoutSession(session.token, cancellationAttemptId)
+      .cancelCheckoutSession(access, cancellationAttemptId)
       .then((result) => {
         setPaymentCancelled(true);
         setPaymentStatus((current) => current
@@ -95,10 +109,10 @@ function CheckoutPageContent() {
       })
       .catch((cause: Error) => setError(cause.message))
       .finally(() => setCancelling(false));
-  }, [cancellationAttemptId, returnedFromCancelledPayment, session]);
+  }, [access, cancellationAttemptId, hasBookingAccess, returnedFromCancelledPayment]);
 
   async function startPayment() {
-    if (!session) {
+    if (!hasBookingAccess) {
       return;
     }
 
@@ -106,7 +120,7 @@ function CheckoutPageContent() {
     setError("");
 
     try {
-      const result = await api.createCheckoutSession(session.token, id);
+      const result = await api.createCheckoutSession(access, id);
       window.location.assign(result.checkoutUrl);
     } catch (cause) {
       setError(paymentErrorMessage(cause));
@@ -121,8 +135,7 @@ function CheckoutPageContent() {
   const paymentSessionIsOpen = paymentStatus?.paymentAttemptStatus === "OPEN";
 
   return (
-    <Protected>
-      <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
         {loading ? (
           <Skeleton className="h-96" />
         ) : booking ? (
@@ -205,8 +218,7 @@ function CheckoutPageContent() {
         ) : (
           <Alert>{error || "Booking not found"}</Alert>
         )}
-      </main>
-    </Protected>
+    </main>
   );
 }
 

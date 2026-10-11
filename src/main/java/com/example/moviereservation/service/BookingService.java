@@ -24,17 +24,20 @@ public class BookingService {
     private final MovieSeatRepository movieSeatRepository;
     private final ShowtimeRepository showtimeRepository;
     private final SeatRepository seatRepository;
+    private final BookingAccessService bookingAccessService;
 
     public BookingService(BookingRepository bookingRepository,
                           ReservationRepository reservationRepository,
                           MovieSeatRepository movieSeatRepository,
                           ShowtimeRepository showtimeRepository,
-                          SeatRepository seatRepository) {
+                          SeatRepository seatRepository,
+                          BookingAccessService bookingAccessService) {
         this.bookingRepository = bookingRepository;
         this.reservationRepository = reservationRepository;
         this.movieSeatRepository = movieSeatRepository;
         this.showtimeRepository = showtimeRepository;
         this.seatRepository = seatRepository;
+        this.bookingAccessService = bookingAccessService;
     }
 
     public List<Booking> getAllBookings() {
@@ -58,6 +61,24 @@ public class BookingService {
         }
         if (request.getSeatIds() == null || request.getSeatIds().isEmpty()) {
             throw new IllegalArgumentException("At least one seat must be selected");
+        }
+
+        String guestFullName = null;
+        String guestEmail = null;
+        BookingAccessService.GuestBookingAccess guestAccess = null;
+
+        if (user == null) {
+            guestFullName = request.getGuestFullName() == null
+                    ? ""
+                    : request.getGuestFullName().trim();
+            guestEmail = request.getGuestEmail() == null ? "" : request.getGuestEmail().trim();
+            if (guestFullName.isBlank()) {
+                throw new IllegalArgumentException("Your full name is required for guest checkout");
+            }
+            if (guestEmail.isBlank() || !guestEmail.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+                throw new IllegalArgumentException("A valid email address is required for guest checkout");
+            }
+            guestAccess = bookingAccessService.createGuestBookingAccess();
         }
 
         Showtime showtime = showtimeRepository.findById(request.getShowtimeId())
@@ -100,7 +121,15 @@ public class BookingService {
         selectedMovieSeats = movieSeatRepository.saveAll(selectedMovieSeats);
 
         // 5. Create and save Booking
-        Booking booking = new Booking(null, user, totalPrice, BookingStatus.PENDING, null);
+        Booking booking = new Booking(
+                null,
+                user,
+                guestFullName,
+                guestEmail,
+                guestAccess == null ? null : guestAccess.tokenHash(),
+                totalPrice,
+                BookingStatus.PENDING,
+                null);
         booking = bookingRepository.save(booking);
 
         // 6. Build and batch save all Reservations in 1 query
@@ -114,7 +143,11 @@ public class BookingService {
         }
         reservations = reservationRepository.saveAll(reservations);
 
-        return mapToBookingResponse(booking, reservations, showtime);
+        BookingResponse response = mapToBookingResponse(booking, reservations, showtime);
+        if (guestAccess != null) {
+            response.setGuestAccessToken(guestAccess.token());
+        }
+        return response;
     }
 
     @Transactional
@@ -122,7 +155,7 @@ public class BookingService {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new IllegalArgumentException("Booking not found with ID: " + bookingId));
 
-        if (!booking.getUser().getId().equals(user.getId())) {
+        if (booking.getUser() == null || !booking.getUser().getId().equals(user.getId())) {
             throw new IllegalArgumentException("Unauthorized to confirm this booking");
         }
 
@@ -196,7 +229,7 @@ public class BookingService {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new IllegalArgumentException("Booking not found with ID: " + bookingId));
 
-        if (!booking.getUser().getId().equals(user.getId())) {
+        if (booking.getUser() == null || !booking.getUser().getId().equals(user.getId())) {
             throw new IllegalArgumentException("Unauthorized to cancel this booking");
         }
 
@@ -229,6 +262,23 @@ public class BookingService {
                 .orElseThrow(() -> new IllegalArgumentException("Booking not found with ID: " + bookingId));
         List<Reservation> reservations = reservationRepository.findByBookingId(bookingId);
         Showtime showtime = reservations.isEmpty() ? null : reservations.get(0).getMovieSeat().getShowtime();
+        return mapToBookingResponse(booking, reservations, showtime);
+    }
+
+    public BookingResponse getBookingResponse(
+            Long bookingId,
+            User user,
+            String guestAccessToken) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new IllegalArgumentException("Booking not found with ID: " + bookingId));
+
+        bookingAccessService.requireAccess(booking, user, guestAccessToken);
+
+        List<Reservation> reservations = reservationRepository.findByBookingId(bookingId);
+        Showtime showtime = reservations.isEmpty()
+                ? null
+                : reservations.get(0).getMovieSeat().getShowtime();
+
         return mapToBookingResponse(booking, reservations, showtime);
     }
 
@@ -270,10 +320,12 @@ public class BookingService {
         String movieTitle = (showtime != null && showtime.getMovie() != null) ? showtime.getMovie().getTitle() : "N/A";
         Long showtimeId = showtime != null ? showtime.getId() : null;
 
+        User bookingUser = booking.getUser();
+
         return new BookingResponse(
                 booking.getId(),
-                booking.getUser().getId(),
-                booking.getUser().getUsername(),
+                bookingUser == null ? null : bookingUser.getId(),
+                bookingUser == null ? null : bookingUser.getUsername(),
                 showtimeId,
                 movieTitle,
                 booking.getTotalPrice(),

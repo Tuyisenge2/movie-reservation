@@ -14,6 +14,7 @@ public class BookingResponse {
     private String status;
     private List<ReservedSeatResponse> reservedSeats;
     private LocalDateTime createdAt;
+    private String guestAccessToken;
 
     public BookingResponse() {
     }
@@ -101,5 +102,12 @@ public class BookingResponse {
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
-}
 
+    public String getGuestAccessToken() {
+        return guestAccessToken;
+    }
+
+    public void setGuestAccessToken(String guestAccessToken) {
+        this.guestAccessToken = guestAccessToken;
+    }
+}

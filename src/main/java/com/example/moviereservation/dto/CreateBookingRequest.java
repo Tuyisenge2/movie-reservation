@@ -6,6 +6,8 @@ public class CreateBookingRequest {
 
     private Long showtimeId;
     private List<Long> seatIds;
+    private String guestFullName;
+    private String guestEmail;
 
     public CreateBookingRequest() {
     }
@@ -30,5 +32,20 @@ public class CreateBookingRequest {
     public void setSeatIds(List<Long> seatIds) {
         this.seatIds = seatIds;
     }
-}
 
+    public String getGuestEmail() {
+        return guestEmail;
+    }
+
+    public String getGuestFullName() {
+        return guestFullName;
+    }
+
+    public void setGuestFullName(String guestFullName) {
+        this.guestFullName = guestFullName;
+    }
+
+    public void setGuestEmail(String guestEmail) {
+        this.guestEmail = guestEmail;
+    }
+}

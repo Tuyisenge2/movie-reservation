@@ -26,25 +26,32 @@ public class PaymentController {
 
     @PostMapping("/checkout-sessions")
     public ResponseEntity<Map<String, Object>> checkout(
-            @RequestHeader("Authorization") String auth,
+            @RequestHeader(value = "Authorization", required = false) String auth,
+            @RequestHeader(value = "X-Booking-Access-Token", required = false) String guestAccessToken,
             @RequestBody Map<String, Long> body) throws Exception {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(payments.createCheckoutSession(user(auth), body.get("bookingId")));
+                .body(payments.createCheckoutSession(
+                        optionalUser(auth),
+                        guestAccessToken,
+                        body.get("bookingId")));
     }
 
     @PostMapping("/checkout-sessions/{paymentAttemptId}/cancel")
     public ResponseEntity<Map<String, Object>> cancelCheckoutSession(
-            @RequestHeader("Authorization") String auth,
+            @RequestHeader(value = "Authorization", required = false) String auth,
+            @RequestHeader(value = "X-Booking-Access-Token", required = false) String guestAccessToken,
             @PathVariable Long paymentAttemptId) throws Exception {
         return ResponseEntity.ok(
-                payments.cancelCheckoutSession(user(auth), paymentAttemptId));
+                payments.cancelCheckoutSession(optionalUser(auth), guestAccessToken, paymentAttemptId));
     }
 
     @GetMapping("/bookings/{bookingId}/status")
     public ResponseEntity<PaymentStatusResponse> paymentStatus(
-            @RequestHeader("Authorization") String auth,
+            @RequestHeader(value = "Authorization", required = false) String auth,
+            @RequestHeader(value = "X-Booking-Access-Token", required = false) String guestAccessToken,
             @PathVariable Long bookingId) {
-        return ResponseEntity.ok(payments.getPaymentStatus(user(auth), bookingId));
+        return ResponseEntity.ok(
+                payments.getPaymentStatus(optionalUser(auth), guestAccessToken, bookingId));
     }
 
     @PostMapping(value = "/webhooks/stripe", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -62,5 +69,13 @@ public class PaymentController {
 
         return users.findByUsername(jwt.extractUsername(auth.substring(7)))
                 .orElseThrow(() -> new InvalidCredentialsException("User not found from token"));
+    }
+
+    private User optionalUser(String auth) {
+        if (auth == null || auth.isBlank()) {
+            return null;
+        }
+
+        return user(auth);
     }
 }

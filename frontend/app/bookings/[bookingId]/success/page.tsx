@@ -1,41 +1,48 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Check, CircleAlert, LoaderCircle, Ticket } from "lucide-react";
-import { Protected } from "@/components/protected";
 import { useAuth } from "@/components/auth-provider";
 import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
+import { bookingAccess } from "@/lib/guest-booking-access";
 import type { BookingResponse, PaymentStatus } from "@/types";
 
 const RETRYABLE_PAYMENT_STATES = new Set(["CANCELLED", "FAILED", "EXPIRED"]);
 
 function SuccessPageContent() {
   const { bookingId } = useParams<{ bookingId: string }>();
-  const { session } = useAuth();
+  const { session, ready } = useAuth();
   const id = Number(bookingId);
   const [booking, setBooking] = useState<BookingResponse>();
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>();
   const [error, setError] = useState("");
+  const access = useMemo(
+    () => bookingAccess(id, session?.token),
+    [id, session?.token],
+  );
+  const hasBookingAccess = Boolean(access.authToken || access.guestAccessToken);
 
   useEffect(() => {
-    if (!session) {
+    if (!ready || !hasBookingAccess) {
+      if (ready) {
+        setError("This booking is not available in this browser session. Sign in to access your account booking, or return to the browser where you made this guest booking.");
+      }
       return;
     }
 
-    const token = session.token;
     let timer: number | undefined;
     let active = true;
 
     async function refreshPaymentState() {
       try {
         const [bookingResult, paymentResult] = await Promise.all([
-          api.bookingDetails(id),
-          api.paymentStatus(token, id),
+          api.bookingDetails(id, access),
+          api.paymentStatus(access, id),
         ]);
 
         if (!active) {
@@ -64,7 +71,7 @@ function SuccessPageContent() {
         window.clearTimeout(timer);
       }
     };
-  }, [id, session]);
+  }, [access, hasBookingAccess, id, ready]);
 
   const pending = booking?.status === "PENDING";
   const bookingCancelled = booking?.status === "CANCELLED";
@@ -94,8 +101,7 @@ function SuccessPageContent() {
         : "Keep this booking number handy. Your seats are confirmed in the cinema system.";
 
   return (
-    <Protected>
-      <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
         {!booking && !error ? (
           <Skeleton className="h-96" />
         ) : error ? (
@@ -145,12 +151,14 @@ function SuccessPageContent() {
                     {paymentNeedsRetry ? "Try payment again" : "Return to payment"}
                   </Link>
                 )}
-                <Link
-                  href="/reservations"
-                  className={buttonVariants({ size: "lg", variant: pending ? "outline" : "default" })}
-                >
-                  View my bookings
-                </Link>
+                {session && (
+                  <Link
+                    href="/reservations"
+                    className={buttonVariants({ size: "lg", variant: pending ? "outline" : "default" })}
+                  >
+                    View my bookings
+                  </Link>
+                )}
                 <Link href="/movies" className={buttonVariants({ size: "lg", variant: "outline" })}>
                   Browse more films
                 </Link>
@@ -158,8 +166,7 @@ function SuccessPageContent() {
             </>
           )
         )}
-      </main>
-    </Protected>
+    </main>
   );
 }
 

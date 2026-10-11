@@ -10,6 +10,21 @@ import type {
   Showtime,
 } from "@/types";
 
+export interface BookingAccess {
+  authToken?: string;
+  guestAccessToken?: string;
+}
+
+function bookingAccessHeaders(access: BookingAccess, contentType = false): HeadersInit {
+  return {
+    ...(contentType ? { "Content-Type": "application/json" } : {}),
+    ...(access.authToken ? { Authorization: `Bearer ${access.authToken}` } : {}),
+    ...(access.guestAccessToken
+      ? { "X-Booking-Access-Token": access.guestAccessToken }
+      : {}),
+  };
+}
+
 export const api = {
   login: (username: string, password: string) =>
     apiFetch<AuthResponse>("/api/auth/login", {
@@ -67,32 +82,48 @@ export const api = {
       headers: authHeaders(token),
     }),
   seats: (showtimeId: number) => apiFetch<MovieSeat[]>(`/api/movie-seats/showtime/${showtimeId}`),
-  reserve: (token: string, showtimeId: number, seatIds: number[]) =>
+  reserve: (
+    authToken: string | undefined,
+    showtimeId: number,
+    seatIds: number[],
+    guest?: { fullName: string; email: string },
+  ) =>
     apiFetch<BookingResponse>("/api/bookings/reserve", {
       method: "POST",
-      headers: authHeaders(token),
-      body: JSON.stringify({ showtimeId, seatIds }),
+      headers: bookingAccessHeaders({ authToken }, true),
+      body: JSON.stringify({
+        showtimeId,
+        seatIds,
+        guestFullName: guest?.fullName,
+        guestEmail: guest?.email,
+      }),
     }),
-  createCheckoutSession: (token: string, bookingId: number) =>
+  createCheckoutSession: (access: BookingAccess, bookingId: number) =>
     apiFetch<{ paymentAttemptId: number; checkoutUrl: string; status: string }>("/api/payments/checkout-sessions", {
       method: "POST",
-      headers: authHeaders(token),
+      headers: bookingAccessHeaders(access, true),
       body: JSON.stringify({ bookingId }),
     }),
-  cancelCheckoutSession: (token: string, paymentAttemptId: number) =>
+  cancelCheckoutSession: (access: BookingAccess, paymentAttemptId: number) =>
     apiFetch<{ status: Exclude<PaymentStatus["paymentAttemptStatus"], null> }>(`/api/payments/checkout-sessions/${paymentAttemptId}/cancel`, {
       method: "POST",
-      headers: authHeaders(token),
+      headers: bookingAccessHeaders(access),
     }),
-  paymentStatus: (token: string, bookingId: number) =>
+  paymentStatus: (access: BookingAccess, bookingId: number) =>
     apiFetch<PaymentStatus>(`/api/payments/bookings/${bookingId}/status`, {
-      headers: authHeaders(token),
+      headers: bookingAccessHeaders(access),
     }),
   cancel: (token: string, bookingId: number) =>
     apiFetch<BookingResponse>(`/api/bookings/${bookingId}/cancel`, {
       method: "POST",
       headers: authHeaders(token),
     }),
-  bookingsForUser: (userId: number) => apiFetch<BookingEntity[]>(`/api/bookings/user/${userId}`),
-  bookingDetails: (bookingId: number) => apiFetch<BookingResponse>(`/api/bookings/${bookingId}/details`),
+  bookingsForUser: (token: string, userId: number) =>
+    apiFetch<BookingEntity[]>(`/api/bookings/user/${userId}`, {
+      headers: authHeaders(token),
+    }),
+  bookingDetails: (bookingId: number, access: BookingAccess) =>
+    apiFetch<BookingResponse>(`/api/bookings/${bookingId}/details`, {
+      headers: bookingAccessHeaders(access),
+    }),
 };

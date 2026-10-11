@@ -63,14 +63,15 @@ export interface ReservedSeat {
 
 export interface BookingResponse {
   bookingId: number;
-  userId: number;
-  username: string;
+  userId: number | null;
+  username: string | null;
   showtimeId: number;
   movieTitle: string;
   totalPrice: number;
   status: "PENDING" | "CONFIRMED" | "CANCELLED";
   reservedSeats: ReservedSeat[];
   createdAt: string;
+  guestAccessToken?: string;
 }
 
 export interface BookingEntity {

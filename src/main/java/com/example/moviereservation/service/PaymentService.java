@@ -36,6 +36,7 @@ public class PaymentService {
     private final PaymentWebhookEventRepository webhookEvents;
     private final BookingRepository bookings;
     private final BookingService bookingService;
+    private final BookingAccessService bookingAccessService;
 
     @Value("${stripe.secret-key}")
     private String secretKey;
@@ -53,20 +54,26 @@ public class PaymentService {
             PaymentAttemptRepository attempts,
             PaymentWebhookEventRepository webhookEvents,
             BookingRepository bookings,
-            BookingService bookingService) {
+            BookingService bookingService,
+            BookingAccessService bookingAccessService) {
         this.attempts = attempts;
         this.webhookEvents = webhookEvents;
         this.bookings = bookings;
         this.bookingService = bookingService;
+        this.bookingAccessService = bookingAccessService;
     }
 
     @Transactional
-    public Map<String, Object> createCheckoutSession(User user, Long bookingId) throws Exception {
+    public Map<String, Object> createCheckoutSession(
+            User user,
+            String guestAccessToken,
+            Long bookingId) throws Exception {
         Booking booking = bookings.findById(bookingId)
                 .orElseThrow(() -> new IllegalArgumentException("Booking not found"));
 
-        if (!booking.getUser().getId().equals(user.getId())
-                || booking.getStatus() != BookingStatus.PENDING) {
+        bookingAccessService.requireAccess(booking, user, guestAccessToken);
+
+        if (booking.getStatus() != BookingStatus.PENDING) {
             throw new IllegalArgumentException("This booking cannot be paid");
         }
 
@@ -86,7 +93,7 @@ public class PaymentService {
                         amount,
                         currency));
 
-        SessionCreateParams params = SessionCreateParams.builder()
+        SessionCreateParams.Builder params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
                 .setSuccessUrl(frontendUrl + "/bookings/" + bookingId + "/success?payment=returned")
                 .setCancelUrl(
@@ -114,15 +121,18 @@ public class PaymentService {
                                                                 .setName("Movie reservation #" + bookingId)
                                                                 .build())
                                                 .build())
-                                .build())
-                .build();
+                                .build());
+
+        if (booking.getGuestEmail() != null) {
+            params.setCustomerEmail(booking.getGuestEmail());
+        }
 
         Session session = new StripeClient(secretKey)
                 .v1()
                 .checkout()
                 .sessions()
                 .create(
-                        params,
+                        params.build(),
                         RequestOptions.builder()
                                 .setIdempotencyKey(attempt.getIdempotencyKey())
                                 .build());
@@ -138,14 +148,15 @@ public class PaymentService {
     }
 
     @Transactional
-    public Map<String, Object> cancelCheckoutSession(User user, Long paymentAttemptId)
+    public Map<String, Object> cancelCheckoutSession(
+            User user,
+            String guestAccessToken,
+            Long paymentAttemptId)
             throws Exception {
         PaymentAttempt attempt = attempts.lockById(paymentAttemptId)
                 .orElseThrow(() -> new IllegalArgumentException("Payment attempt not found"));
 
-        if (!attempt.getBooking().getUser().getId().equals(user.getId())) {
-            throw new IllegalArgumentException("You cannot cancel this payment attempt");
-        }
+        bookingAccessService.requireAccess(attempt.getBooking(), user, guestAccessToken);
 
         if (attempt.getStatus() == PaymentAttemptStatus.CANCELLED
                 || attempt.getStatus() == PaymentAttemptStatus.EXPIRED) {
@@ -173,13 +184,14 @@ public class PaymentService {
     }
 
     @Transactional(readOnly = true)
-    public PaymentStatusResponse getPaymentStatus(User user, Long bookingId) {
+    public PaymentStatusResponse getPaymentStatus(
+            User user,
+            String guestAccessToken,
+            Long bookingId) {
         Booking booking = bookings.findById(bookingId)
                 .orElseThrow(() -> new IllegalArgumentException("Booking not found"));
 
-        if (!booking.getUser().getId().equals(user.getId())) {
-            throw new IllegalArgumentException("You cannot view this payment status");
-        }
+        bookingAccessService.requireAccess(booking, user, guestAccessToken);
 
         String paymentAttemptStatus = attempts
                 .findFirstByBookingIdOrderByCreatedAtDesc(bookingId)
