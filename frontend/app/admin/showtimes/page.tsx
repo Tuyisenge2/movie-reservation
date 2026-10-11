@@ -20,6 +20,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { api } from "@/lib/api";
+import { errorMessage } from "@/lib/error-message";
 import { formatCinemaDateTime } from "@/lib/date";
 import type { Movie, Showtime } from "@/types";
 
@@ -48,7 +49,7 @@ export default function AdminShowtimesPage() {
       setShowtimes(showtimeList.sort((a, b) => a.startTime.localeCompare(b.startTime)));
       setError("");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load showtimes");
+      setError(errorMessage(cause, "load the showtimes"));
     } finally {
       setLoading(false);
     }
@@ -88,7 +89,7 @@ export default function AdminShowtimesPage() {
       resetForm();
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save showtime");
+      setError(errorMessage(cause, "save the showtime"));
     } finally {
       setSaving(false);
     }
@@ -101,7 +102,7 @@ export default function AdminShowtimesPage() {
       await api.deleteShowtime(session.token, showtime.id);
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not delete showtime");
+      setError(errorMessage(cause, "delete the showtime"));
     }
   }
 

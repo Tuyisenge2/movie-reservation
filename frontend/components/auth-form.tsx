@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
+import { errorMessage } from "@/lib/error-message";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [loading, setLoading] = useState(false); const [error, setError] = useState(""); const { setSession } = useAuth(); const router = useRouter(); const search = useSearchParams();
@@ -17,7 +18,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     try {
       const result = mode === "login" ? await api.login(String(data.get("username")), String(data.get("password"))) : await api.register({ fullName: String(data.get("fullName")), username: String(data.get("username")), email: String(data.get("email")), password: String(data.get("password")) });
       setSession(result); router.replace(search.get("returnTo") || "/movies");
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not complete this request"); } finally { setLoading(false); }
+    } catch (cause) { setError(errorMessage(cause, mode === "login" ? "sign you in" : "create your account")); } finally { setLoading(false); }
   }
   return <form onSubmit={submit} className="space-y-5">
     {error && <Alert>{error}</Alert>}

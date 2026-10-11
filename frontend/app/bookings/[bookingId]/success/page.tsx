@@ -9,6 +9,7 @@ import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
+import { errorMessage } from "@/lib/error-message";
 import { bookingAccess } from "@/lib/guest-booking-access";
 import type { BookingResponse, PaymentStatus } from "@/types";
 
@@ -58,7 +59,7 @@ function SuccessPageContent() {
         }
       } catch (cause) {
         if (active) {
-          setError(cause instanceof Error ? cause.message : "Could not load booking");
+          setError(errorMessage(cause, "load this booking"));
         }
       }
     }
@@ -95,10 +96,10 @@ function SuccessPageContent() {
   const description = bookingCancelled
     ? "These seats are available for other customers."
     : paymentNeedsRetry
-      ? "Stripe could not complete the payment. Your seats remain held while you try again."
+      ? "Your payment did not complete. Your seats remain held while you try again."
       : paymentIsProcessing
-        ? "This page refreshes automatically once Stripe confirms the payment."
-        : "Keep this booking number handy. Your seats are confirmed in the cinema system.";
+        ? "This page refreshes automatically once your payment is confirmed."
+        : "Keep this booking number handy. Your seats are confirmed.";
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">

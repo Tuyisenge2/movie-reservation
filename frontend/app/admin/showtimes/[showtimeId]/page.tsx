@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/components/auth-provider";
 import { api } from "@/lib/api";
+import { errorMessage } from "@/lib/error-message";
 import { formatCinemaDateTime } from "@/lib/date";
 import type { AdminSeat, AdminShowtimeOverview } from "@/types";
 import { Suspense, useEffect, useState } from "react";
@@ -44,7 +45,7 @@ function AdminShowtimeRoomPageContent() {
     if (!session || !id) return;
     void api.adminShowtimeOverview(session.token, id)
       .then(setOverview)
-      .catch(cause => setError(cause instanceof Error ? cause.message : "Could not load showtime room"));
+      .catch(cause => setError(errorMessage(cause, "load this showtime room")));
   }, [id, session]);
 
   return (

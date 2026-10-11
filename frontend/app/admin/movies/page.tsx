@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/components/auth-provider";
 import { api } from "@/lib/api";
+import { errorMessage } from "@/lib/error-message";
 import type { Movie } from "@/types";
 import {
   Sheet,
@@ -46,7 +47,7 @@ export default function AdminMoviesPage() {
       setMovies(await api.movies());
       setError("");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load movies");
+      setError(errorMessage(cause, "load the films"));
     } finally {
       setLoading(false);
     }
@@ -82,7 +83,7 @@ export default function AdminMoviesPage() {
       resetForm();
       await loadMovies();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save movie");
+      setError(errorMessage(cause, "save the movie"));
     } finally {
       setSaving(false);
     }
@@ -95,7 +96,7 @@ export default function AdminMoviesPage() {
       await api.deleteMovie(session.token, movie.id);
       await loadMovies();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not delete movie");
+      setError(errorMessage(cause, "delete the movie"));
     }
   }
 

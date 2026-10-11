@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { ApiError } from "@/lib/api-client";
+import { errorMessage } from "@/lib/error-message";
 import { cinemaTimeZoneLabel, formatCinemaDateTime } from "@/lib/date";
 import { saveGuestBookingAccess } from "@/lib/guest-booking-access";
 import type { MovieSeat, Showtime } from "@/types";
@@ -48,7 +49,7 @@ function SeatsPageContent() {
       )));
       setError("");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load seats");
+      setError(errorMessage(cause, "load the seats"));
     } finally {
       setLoading(false);
     }
@@ -108,7 +109,7 @@ function SeatsPageContent() {
         setError("Those seats changed while you were deciding. We refreshed the room—please check your selection.");
         void load();
       } else {
-        setError(cause instanceof Error ? cause.message : "Could not reserve these seats");
+        setError(errorMessage(cause, "reserve these seats"));
       }
     } finally {
       setSubmitting(false);
@@ -201,7 +202,7 @@ function SeatsPageContent() {
                   <div>
                     <p className="text-sm font-bold">Booking contact</p>
                     <p className="mt-1 text-xs leading-5 text-black/50">
-                      We use these details for your Stripe receipt and booking information.
+                      We use these details to send your receipt and booking information.
                     </p>
                   </div>
                   <div>

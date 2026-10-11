@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { ApiError } from "@/lib/api-client";
+import { errorMessage } from "@/lib/error-message";
 import { bookingAccess } from "@/lib/guest-booking-access";
 import type { BookingResponse, PaymentStatus } from "@/types";
 
@@ -18,10 +19,10 @@ function paymentErrorMessage(cause: unknown) {
     && cause.status === 409
     && cause.message === "The requested resource is already reserved"
   ) {
-    return "A payment session is already open for this booking. Finish the existing Stripe payment or wait for its result before trying again.";
+    return "Your payment page is already open. Finish that payment, then return here.";
   }
 
-  return cause instanceof Error ? cause.message : "Could not start secure payment";
+  return errorMessage(cause, "start secure payment");
 }
 
 function CheckoutPageContent() {
@@ -60,7 +61,7 @@ function CheckoutPageContent() {
         const result = await api.bookingDetails(id, access);
         setBooking(result);
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "Could not load booking");
+        setError(errorMessage(cause, "load this booking"));
       } finally {
         setLoading(false);
       }
@@ -107,7 +108,7 @@ function CheckoutPageContent() {
           ? { ...current, paymentAttemptStatus: result.status }
           : current);
       })
-      .catch((cause: Error) => setError(cause.message))
+      .catch(cause => setError(errorMessage(cause, "update the payment")))
       .finally(() => setCancelling(false));
   }, [access, cancellationAttemptId, hasBookingAccess, returnedFromCancelledPayment]);
 
@@ -145,11 +146,11 @@ function CheckoutPageContent() {
                 Step 4 / Payment
               </p>
               <h1 className="mt-2 text-4xl font-black tracking-[-0.05em]">Check the ticket.</h1>
-              <p className="mt-3 text-black/55">You will complete payment securely on Stripe.</p>
+              <p className="mt-3 text-black/55">You’ll be taken to our secure payment provider to complete payment.</p>
             </div>
 
             {cancelling && (
-              <Alert className="mb-5">Cancelling the unused Stripe Checkout Session…</Alert>
+              <Alert className="mb-5">Cancelling your unfinished payment…</Alert>
             )}
             {paymentCancelled && (
               <Alert className="mb-5">
@@ -163,7 +164,7 @@ function CheckoutPageContent() {
             )}
             {paymentSessionIsOpen && !paymentCancelled && (
               <Alert className="mb-5">
-                A Stripe payment session is already open for this booking. Complete it in Stripe or wait for its result before starting another payment.
+                A payment is already in progress for this booking. Finish it, then return here.
               </Alert>
             )}
             {error && <Alert className="mb-5">{error}</Alert>}
