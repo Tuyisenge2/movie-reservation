@@ -1,27 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { MovieCard } from "@/components/movie-card";
-import { buttonVariants } from "@/components/ui/button";
+import { NoFilms } from "@/components/no-films";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import type { Movie } from "@/types";
 
 const LIMIT = 8;
 
-/** Real films for the landing page. Without any, visitors still get a way to the full list. */
+/** Real films for the landing page. */
 export function NowShowing() {
   const [movies, setMovies] = useState<Movie[]>();
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    api.movies().then((result) => setMovies(result.slice(0, LIMIT))).catch(() => setMovies([]));
-  }, []);
+  const load = useCallback(() => api.movies()
+    .then((result) => { setMovies(result.slice(0, LIMIT)); setFailed(false); })
+    .catch(() => setFailed(true)), []);
 
-  if (movies?.length === 0) {
-    return <div className="panel p-10 text-center"><p className="text-lg text-ink/80">The film list has its own page.</p><Link href="/movies" className={`${buttonVariants({ size: "lg" })} mt-5`}>Go to films <ArrowRight className="size-4" /></Link></div>;
-  }
+  useEffect(() => { void load(); }, [load]);
+
+  if (failed) return <NoFilms reason="offline" onRetry={load} />;
+  if (movies?.length === 0) return <NoFilms reason="empty" onRetry={load} />;
 
   return (
     <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4" aria-busy={!movies}>
