@@ -44,9 +44,9 @@ export function ConfirmDialog({
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" role="presentation" onMouseDown={onClose}>
-      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="cancel-title" aria-describedby="cancel-description" className="w-full max-w-md rounded-lg border border-white/20 bg-white p-6 text-black shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
+      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="cancel-title" aria-describedby="cancel-description" className="w-full max-w-md rounded-lg border border-ink/20 bg-surface p-6 text-ink shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
         <div className="flex items-start justify-between gap-4"><div><p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--accent)]">Confirm action</p><h2 id="cancel-title" className="mt-2 text-2xl font-black">{title}</h2></div><Button variant="ghost" size="icon" aria-label="Close dialog" onClick={onClose} disabled={busy}><X className="size-5" /></Button></div>
-        <p id="cancel-description" className="mt-4 leading-6 text-black/60">{description}</p>
+        <p id="cancel-description" className="mt-4 leading-6 text-ink/60">{description}</p>
         <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button ref={safeActionRef} variant="outline" onClick={onClose} disabled={busy}>Keep booking</Button><Button variant="destructive" onClick={onConfirm} disabled={busy}>{busy ? "Cancelling…" : confirmLabel}</Button></div>
       </section>
     </div>

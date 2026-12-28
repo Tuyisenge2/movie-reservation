@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, LoaderCircle, RefreshCw } from "lucide-react";
 import { SeatMap } from "@/components/seat-map";
+import { SeatPreview } from "@/components/seat-preview";
 import { useAuth } from "@/components/auth-provider";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -120,30 +121,27 @@ function SeatsPageContent() {
     <main>
       {loading ? (
         <div className="mx-auto max-w-7xl p-6">
-          <Skeleton className="h-[36rem]" />
+          <Skeleton className="h-[36rem] rounded-2xl" />
         </div>
       ) : (
         <>
-          <div className="border-b bg-white">
-            <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6">
+          <div>
+            <div className="mx-auto max-w-7xl px-4 pb-4 pt-8 sm:px-6">
               <Link
                 href={showtime ? `/movies/${showtime.movie.id}` : "/movies"}
-                className="mb-4 flex items-center gap-2 text-xs font-bold text-black/55 hover:text-black"
+                className="mb-4 flex items-center gap-2 text-xs font-bold text-ink/65 hover:text-ink"
               >
                 <ArrowLeft className="size-4" />
                 Back to showtimes
               </Link>
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <p className="font-mono text-xs font-bold uppercase tracking-widest text-[var(--accent)]">
-                    Step 3 / Seats
-                  </p>
-                  <h1 className="mt-2 text-3xl font-black tracking-tight">
+                  <h1 className="text-4xl font-black tracking-[-0.04em] sm:text-5xl">
                     {showtime?.movie.title || "Choose your seats"}
                   </h1>
                 </div>
                 {showtime && (
-                  <p className="font-mono text-sm">
+                  <p className="font-mono text-sm text-ink/80">
                     {formatCinemaDateTime(showtime.startTime)} · {cinemaTimeZoneLabel}
                   </p>
                 )}
@@ -151,7 +149,7 @@ function SeatsPageContent() {
             </div>
           </div>
 
-          <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[1fr_21rem]">
+          <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[1fr_23rem]">
             <div>
               {error && (
                 <Alert className="mb-4 flex items-start justify-between gap-4">
@@ -173,15 +171,13 @@ function SeatsPageContent() {
               />
             </div>
 
-            <aside className="h-fit rounded-lg border border-black/15 bg-white p-5 lg:sticky lg:top-5">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--accent)]">
-                Your booking
-              </p>
-              <h2 className="mt-2 text-2xl font-black">Seat check</h2>
+            <aside className="panel h-fit p-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+              <SeatPreview seats={seats} selected={selected} />
+              <h2 className="mt-5 text-2xl font-black tracking-tight">Your seats</h2>
 
-              <div className="my-5 border-y border-black/15 py-4">
+              <div className="my-5 border-y border-ink/15 py-4">
                 <div className="flex justify-between text-sm">
-                  <span className="text-black/55">Selected</span>
+                  <span className="text-ink/65">Selected</span>
                   <strong>{chosen.length ? chosen.map((seat) => seat.seat.seatNumber).join(", ") : "None"}</strong>
                 </div>
                 {chosen.map((movieSeat) => (
@@ -201,7 +197,7 @@ function SeatsPageContent() {
                 <div className="mb-5 space-y-4">
                   <div>
                     <p className="text-sm font-bold">Booking contact</p>
-                    <p className="mt-1 text-xs leading-5 text-black/50">
+                    <p className="mt-1 text-xs leading-5 text-ink/65">
                       We use these details to send your receipt and booking information.
                     </p>
                   </div>
@@ -256,7 +252,7 @@ function SeatsPageContent() {
                     />
                   </div>
                   {contactError && (
-                    <Alert className="border-red-600 bg-red-50 text-red-700">
+                    <Alert className="border-red-400/60 bg-red-950/60 text-red-100">
                       {contactError}
                     </Alert>
                   )}
@@ -274,7 +270,7 @@ function SeatsPageContent() {
                   ? "Holding seats…"
                   : `Reserve ${selected.length || ""} seat${selected.length === 1 ? "" : "s"}`}
               </Button>
-              <p className="mt-3 text-xs leading-5 text-black/50">
+              <p className="mt-3 text-xs leading-5 text-ink/65">
                 Availability is checked again when you reserve. A conflict will return you to the refreshed room.
               </p>
             </aside>
@@ -287,7 +283,7 @@ function SeatsPageContent() {
 
 export default function SeatsPage() {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-7xl p-6"><Skeleton className="h-[36rem]" /></main>}>
+    <Suspense fallback={<main className="mx-auto max-w-7xl p-6"><Skeleton className="h-[36rem] rounded-2xl" /></main>}>
       <SeatsPageContent />
     </Suspense>
   );

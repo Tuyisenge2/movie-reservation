@@ -1,10 +1,12 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Check, CircleAlert, LoaderCircle, Ticket } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
+import { SceneSlot } from "@/components/three/scene-slot";
 import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,6 +14,8 @@ import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/error-message";
 import { bookingAccess } from "@/lib/guest-booking-access";
 import type { BookingResponse, PaymentStatus } from "@/types";
+
+const TicketScene = dynamic(() => import("@/components/three/ticket-scene"), { ssr: false });
 
 const RETRYABLE_PAYMENT_STATES = new Set(["CANCELLED", "FAILED", "EXPIRED"]);
 
@@ -30,9 +34,6 @@ function SuccessPageContent() {
 
   useEffect(() => {
     if (!ready || !hasBookingAccess) {
-      if (ready) {
-        setError("This booking is not available in this browser session. Sign in to access your account booking, or return to the browser where you made this guest booking.");
-      }
       return;
     }
 
@@ -76,6 +77,8 @@ function SuccessPageContent() {
 
   const pending = booking?.status === "PENDING";
   const bookingCancelled = booking?.status === "CANCELLED";
+  const confirmed = booking?.status === "CONFIRMED";
+  const seatNumbers = booking?.reservedSeats.map((seat) => seat.seatNumber).join(", ") ?? "";
   const paymentNeedsRetry = RETRYABLE_PAYMENT_STATES.has(paymentStatus?.paymentAttemptStatus ?? "");
   const paymentIsProcessing = pending && !paymentNeedsRetry;
 
@@ -103,47 +106,54 @@ function SuccessPageContent() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        {!booking && !error ? (
-          <Skeleton className="h-96" />
+        {ready && !hasBookingAccess ? (
+          <Alert>This booking is not available in this browser session. Sign in to access your account booking, or return to the browser where you made this guest booking.</Alert>
+        ) : !booking && !error ? (
+          <Skeleton className="h-96 rounded-2xl" />
         ) : error ? (
           <Alert>{error}</Alert>
         ) : (
           booking && (
             <>
-              <div className="mb-8 flex size-14 items-center justify-center rounded-full bg-[var(--accent)] text-white">
+              {confirmed && (
+                <SceneSlot className="mb-6 h-64 sm:h-80">
+                  {(scene) => <TicketScene {...scene} title={booking.movieTitle} seats={seatNumbers} bookingId={booking.bookingId} />}
+                </SceneSlot>
+              )}
+              <div className="mb-6 flex size-12 items-center justify-center rounded-full bg-accent text-accent-ink">
                 {paymentNeedsRetry ? <CircleAlert className="size-7" /> : paymentIsProcessing ? <LoaderCircle className="size-7 animate-spin" /> : <Check className="size-7" />}
               </div>
-              <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[var(--accent)]">
-                {eyebrow}
-              </p>
-              <h1 className="mt-3 text-5xl font-black tracking-[-0.06em]">{heading}</h1>
-              <p className="mt-4 text-black/55">{description}</p>
+              <p className="font-bold text-accent" role="status">{eyebrow}</p>
+              <h1 className="mt-2 text-balance text-5xl font-black tracking-[-0.05em] sm:text-6xl">{heading}</h1>
+              <p className="mt-4 text-ink/70">{description}</p>
 
-              <section className="mt-8 rounded-lg border border-black/20 bg-white p-6 sm:p-8">
-                <div className="flex items-center justify-between border-b border-dashed border-black/30 pb-5">
+              <section className="ticket mt-8">
+                <div className="flex h-20 items-center justify-between border-b-2 border-dashed border-background px-6 sm:px-8">
                   <span className="flex items-center gap-2 font-black">
                     <Ticket className="size-5 text-[var(--accent)]" />
-                    MOVIE RESERVATION
+                    Movie Reservation
                   </span>
                   <span className="font-mono text-sm">#{booking.bookingId}</span>
                 </div>
-                <h2 className="mt-6 text-3xl font-black">{booking.movieTitle}</h2>
+                <div className="p-6 sm:p-8">
+                <h2 className="text-4xl font-black tracking-[-0.04em]">{booking.movieTitle}</h2>
                 <dl className="mt-7 grid gap-5 sm:grid-cols-3">
                   <div>
-                    <dt className="font-mono text-[10px] uppercase text-black/45">Seats</dt>
+                    <dt className="text-sm text-ink/65">Seats</dt>
                     <dd className="mt-1 font-bold">
-                      {booking.reservedSeats.map((seat) => seat.seatNumber).join(", ")}
+                      {seatNumbers}
                     </dd>
                   </div>
                   <div>
-                    <dt className="font-mono text-[10px] uppercase text-black/45">Booking</dt>
+                    <dt className="text-sm text-ink/65">Booking</dt>
                     <dd className="mt-1 font-bold">{booking.status}</dd>
                   </div>
                   <div>
-                    <dt className="font-mono text-[10px] uppercase text-black/45">Payment</dt>
+                    <dt className="text-sm text-ink/65">Payment</dt>
                     <dd className="mt-1 font-bold">{paymentStatus?.paymentAttemptStatus ?? "Not started"}</dd>
                   </div>
                 </dl>
+                </div>
               </section>
 
               <div className="mt-6 flex flex-wrap gap-3">
@@ -173,7 +183,7 @@ function SuccessPageContent() {
 
 export default function SuccessPage() {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-3xl px-4 py-12 sm:px-6"><Skeleton className="h-96" /></main>}>
+    <Suspense fallback={<main className="mx-auto max-w-3xl px-4 py-12 sm:px-6"><Skeleton className="h-96 rounded-2xl" /></main>}>
       <SuccessPageContent />
     </Suspense>
   );

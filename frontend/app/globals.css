@@ -1,15 +1,103 @@
-/* THESIS: A projectionist's cue sheet makes live booking state legible and refuses the generic streaming-service grid.
-OWN-WORLD: Black and white fields, one safety-orange action color, hard rules, numbered geometry, compact mono labels.
-STORY: Choose a film, lock a showtime, read the room, reserve seats, leave with a clear ticket.
-FIRST VIEWPORT: Compact black masthead, schedule-like title band, then content led by real movie and seat data.
-FORM: Cue-sheet operations interface; seed 53bda36b, staged around the seat map. */
+/* THESIS: The page is a dark auditorium. Projector light picks out what matters: the film, the seat, the ticket.
+SCOPE: `.cinema` themes the customer pages. `:root` keeps the light values that admin uses.
+RULE: Safety orange means action or selection. Warm light is atmosphere only. See DESIGN.md. */
 @import "tailwindcss";
-:root { --background: #ffffff; --foreground: #090909; --accent: #ff4d00; }
-@theme inline { --color-background: var(--background); --color-foreground: var(--foreground); --color-accent: var(--accent); --font-sans: var(--font-geist-sans); --font-mono: var(--font-geist-mono); }
-* { border-color: color-mix(in srgb, #090909 16%, transparent); }
+
+:root {
+  --background: #ffffff;
+  --foreground: #090909;
+  --accent: #ff4d00;
+  --surface: #ffffff;
+  --ink: #000000;
+  --accent-ink: #ffffff;
+  --accent-hover: #000000;
+  --accent-hover-ink: #ffffff;
+}
+
+.cinema {
+  --background: #0b0908;
+  --foreground: #f6efe6;
+  --surface: #171310;
+  --ink: #f6efe6;
+  --accent-ink: #0b0908;
+  --accent-hover: #ff7a3d;
+  --accent-hover-ink: #0b0908;
+  --warm: #ffc98a;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-accent: var(--accent);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-hover-ink: var(--accent-hover-ink);
+  --color-warm: var(--warm);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* In the base layer, so border color utilities can override it. */
+@layer base {
+  * { border-color: color-mix(in srgb, var(--ink) 16%, transparent); }
+  a { text-underline-offset: 3px; }
+}
+
 html { background: var(--background); }
 body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-geist-sans), Arial, sans-serif; }
 ::selection { background: var(--accent); color: white; }
-a { text-underline-offset: 3px; }
+
 .hatch { background-image: repeating-linear-gradient(135deg, transparent 0 5px, currentColor 5px 7px, transparent 7px 12px); }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+/* Warm spill from the projection booth, plus static film grain. */
+.cinema {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  background:
+    radial-gradient(60rem 32rem at 82% -8rem, color-mix(in srgb, var(--warm) 13%, transparent), transparent 70%),
+    var(--background);
+  color: var(--foreground);
+}
+.cinema::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* In a layer, so utilities such as bg-transparent can adjust them. */
+@layer components {
+  .panel {
+    border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border-radius: 1rem;
+    background: var(--surface);
+    box-shadow: 0 24px 60px -30px rgb(0 0 0 / 0.9);
+  }
+
+  /* A ticket: two notches cut out of a panel at --notch from the top. */
+  .ticket {
+    --notch: 5rem;
+    border-radius: 1rem;
+    background: var(--surface);
+    mask: radial-gradient(circle 0.75rem at 0 var(--notch), transparent 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle 0.75rem at 100% var(--notch), transparent 98%, #000) right / 51% 100% no-repeat;
+  }
+}
+
+/* Pointer-driven tilt; the card sets --rx and --ry. */
+.tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.25s ease-out; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+.rise { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+  .tilt { transform: none; }
+}

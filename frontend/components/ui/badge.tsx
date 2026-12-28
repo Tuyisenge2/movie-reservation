@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 export function Badge({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) {
   return (
     <span
-      className={cn("inline-flex items-center rounded-full border border-black/20 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider", className)}
+      className={cn("inline-flex items-center rounded-full border border-ink/20 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider", className)}
       {...props}
     />
   );

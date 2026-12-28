@@ -20,7 +20,7 @@ The interface is a focused demonstration of the backend's live showtime availabi
 
 ## Operating Context
 
-The Next.js frontend lives in `frontend/` within the existing repository and communicates with the Spring Boot REST API over HTTP. The backend runs separately on port 8080 during local development. The MVP covers only the normal customer experience; administration is outside its scope.
+The Next.js frontend lives in `frontend/` within the existing repository and communicates with the Spring Boot REST API over HTTP. The backend runs separately on port 8080 during local development. A 3D landing page introduces the customer journey. A small administration area manages movies and showtimes.
 
 ## Capabilities and Constraints
 
@@ -35,7 +35,7 @@ The Next.js frontend lives in `frontend/` within the existing repository and com
 
 ## Brand Commitments
 
-The interface uses a deliberately minimal palette: black, white, and one accent color only. The selected accent is safety orange, used for primary actions, selection, and critical focus—not decoration.
+Customer pages use a dark cinema look: near-black, warm white, and projector light for atmosphere. Safety orange is the only accent, used for primary actions, selection, confirmed status, and critical focus—not decoration. Administration keeps a plain light theme. See `DESIGN.md`.
 
 ## Evidence on Hand
 
