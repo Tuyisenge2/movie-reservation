@@ -5,7 +5,7 @@ import { Float, Sparkles } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { AdditiveBlending, DoubleSide, Quaternion, Vector3, type Group } from "three";
+import { AdditiveBlending, DoubleSide, Quaternion, Vector3, type Group, type ShaderMaterial } from "three";
 import { Auditorium, SCREEN, type RoomSeat } from "@/components/three/auditorium";
 import { FilmReel } from "@/components/three/film-reel";
 import { SceneCanvas } from "@/components/three/scene-canvas";
@@ -42,7 +42,14 @@ const beamFragment = /* glsl */ `
   }`;
 
 function Beam({ strength }: { strength: { value: number } }) {
-  const uniforms = useMemo(() => ({ uStrength: strength }), [strength]);
+  const material = useRef<ShaderMaterial>(null);
+  const uniforms = useMemo(() => ({ uStrength: { value: 1 } }), []);
+
+  // Fiber copies uniforms into the material, so the live copy has to be written each frame.
+  useFrame(() => {
+    if (material.current) material.current.uniforms.uStrength.value = strength.value;
+  });
+
   const { length, middle, turn } = useMemo(() => {
     const end = new Vector3(0, SCREEN.y, 0.1);
     const direction = LENS.clone().sub(end);
@@ -55,7 +62,7 @@ function Beam({ strength }: { strength: { value: number } }) {
   return (
     <mesh position={middle} quaternion={turn}>
       <cylinderGeometry args={[0.07, 2.3, length, 48, 1, true]} />
-      <shaderMaterial uniforms={uniforms} vertexShader={beamVertex} fragmentShader={beamFragment} transparent depthWrite={false} blending={AdditiveBlending} side={DoubleSide} />
+      <shaderMaterial ref={material} uniforms={uniforms} vertexShader={beamVertex} fragmentShader={beamFragment} transparent depthWrite={false} blending={AdditiveBlending} side={DoubleSide} />
     </mesh>
   );
 }
