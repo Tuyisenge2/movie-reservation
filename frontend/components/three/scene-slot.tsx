@@ -34,8 +34,8 @@ function supportsWebGL() {
  * Decides when a 3D scene may exist. It contains no three.js itself, so pages can
  * render it cheaply and load the scene through next/dynamic.
  *
- * Next keeps recently visited routes mounted but hidden (cacheComponents), so the
- * scene is dropped in the effect cleanup and rebuilt when the page is shown again.
+ * The scene is dropped in the effect cleanup, so it is also released if Next hides
+ * a route instead of unmounting it (which it does when cacheComponents is on).
  */
 export function SceneSlot({ className, fallback, children }: {
   className?: string;

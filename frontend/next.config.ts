@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Keep cacheComponents off: @opennextjs/cloudflare does not fully support it, and every page hangs on Workers.
   turbopack: {
     rules: {
       "*.css": {
