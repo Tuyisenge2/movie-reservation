@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { LoaderCircle, Ticket } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { Alert } from "@/components/ui/alert";
@@ -27,6 +27,7 @@ function paymentErrorMessage(cause: unknown) {
 
 function CheckoutPageContent() {
   const { bookingId } = useParams<{ bookingId: string }>();
+  const searchParams = useSearchParams();
   const { session, ready } = useAuth();
   const id = Number(bookingId);
   const cancellationHandled = useRef(false);
@@ -34,11 +35,9 @@ function CheckoutPageContent() {
   const [booking, setBooking] = useState<BookingResponse>();
   const [loading, setLoading] = useState(true);
   const [confirming, setConfirming] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
+  const [cancellationSettled, setCancellationSettled] = useState(false);
   const [paymentCancelled, setPaymentCancelled] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>();
-  const [returnedFromCancelledPayment, setReturnedFromCancelledPayment] = useState(false);
-  const [cancellationAttemptId, setCancellationAttemptId] = useState<number>();
   const [error, setError] = useState("");
 
   const access = useMemo(
@@ -46,13 +45,17 @@ function CheckoutPageContent() {
     [id, session?.token],
   );
   const hasBookingAccess = Boolean(access.authToken || access.guestAccessToken);
+  const accessDenied = ready && !hasBookingAccess;
+
+  // The payment provider returns here with ?payment=cancelled&attemptId=… when the customer backs out.
+  const attemptId = Number(searchParams.get("attemptId"));
+  const cancellationAttemptId = searchParams.get("payment") === "cancelled" && Number.isSafeInteger(attemptId) && attemptId > 0
+    ? attemptId
+    : undefined;
+  const cancelling = hasBookingAccess && cancellationAttemptId !== undefined && !cancellationSettled;
 
   useEffect(() => {
     if (!ready || !hasBookingAccess) {
-      if (ready) {
-        setLoading(false);
-        setError("This booking is not available in this browser session. Sign in to access your account booking, or return to the browser where you made this guest booking.");
-      }
       return;
     }
 
@@ -77,28 +80,11 @@ function CheckoutPageContent() {
   }, [access, hasBookingAccess, id, ready]);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const attemptId = Number(params.get("attemptId"));
-
-    if (params.get("payment") === "cancelled" && Number.isSafeInteger(attemptId) && attemptId > 0) {
-      setCancellationAttemptId(attemptId);
-      setReturnedFromCancelledPayment(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (
-      !returnedFromCancelledPayment
-      || !hasBookingAccess
-      || cancellationAttemptId === undefined
-      || cancellationHandled.current
-    ) {
+    if (!hasBookingAccess || cancellationAttemptId === undefined || cancellationHandled.current) {
       return;
     }
 
     cancellationHandled.current = true;
-    setCancelling(true);
-    setError("");
 
     void api
       .cancelCheckoutSession(access, cancellationAttemptId)
@@ -109,8 +95,8 @@ function CheckoutPageContent() {
           : current);
       })
       .catch(cause => setError(errorMessage(cause, "update the payment")))
-      .finally(() => setCancelling(false));
-  }, [access, cancellationAttemptId, hasBookingAccess, returnedFromCancelledPayment]);
+      .finally(() => setCancellationSettled(true));
+  }, [access, cancellationAttemptId, hasBookingAccess]);
 
   async function startPayment() {
     if (!hasBookingAccess) {
@@ -137,16 +123,15 @@ function CheckoutPageContent() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        {loading ? (
-          <Skeleton className="h-96" />
+        {accessDenied ? (
+          <Alert>This booking is not available in this browser session. Sign in to access your account booking, or return to the browser where you made this guest booking.</Alert>
+        ) : loading ? (
+          <Skeleton className="h-96 rounded-2xl" />
         ) : booking ? (
           <>
             <div className="mb-7">
-              <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[var(--accent)]">
-                Step 4 / Payment
-              </p>
-              <h1 className="mt-2 text-4xl font-black tracking-[-0.05em]">Check the ticket.</h1>
-              <p className="mt-3 text-black/55">You’ll be taken to our secure payment provider to complete payment.</p>
+              <h1 className="text-5xl font-black tracking-[-0.05em] sm:text-6xl">Check the ticket.</h1>
+              <p className="mt-3 text-ink/70">You’ll be taken to our secure payment provider to complete payment.</p>
             </div>
 
             {cancelling && (
@@ -169,29 +154,29 @@ function CheckoutPageContent() {
             )}
             {error && <Alert className="mb-5">{error}</Alert>}
 
-            <section className="overflow-hidden rounded-lg border border-black/20 bg-white">
-              <div className="flex items-center justify-between bg-black p-5 text-white">
+            <section className="ticket">
+              <div className="flex h-20 items-center justify-between border-b-2 border-dashed border-background px-6 sm:px-8">
                 <div className="flex items-center gap-3">
                   <Ticket className="size-5 text-[var(--accent)]" />
-                  <span className="font-black tracking-wider">MOVIE RESERVATION</span>
+                  <span className="font-black tracking-wide">Movie Reservation</span>
                 </div>
-                <span className="font-mono text-xs">BOOKING #{booking.bookingId}</span>
+                <span className="font-mono text-xs">Booking #{booking.bookingId}</span>
               </div>
               <div className="p-6 sm:p-8">
-                <p className="text-3xl font-black tracking-tight">{booking.movieTitle}</p>
+                <p className="text-4xl font-black tracking-[-0.04em] sm:text-5xl">{booking.movieTitle}</p>
                 <div className="mt-8 grid gap-6 sm:grid-cols-2">
                   <div>
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-black/45">Seats</p>
+                    <p className="text-sm text-ink/65">Seats</p>
                     <p className="mt-2 text-xl font-bold">
                       {booking.reservedSeats.map((seat) => seat.seatNumber).join(", ")}
                     </p>
                   </div>
                   <div>
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-black/45">Status</p>
+                    <p className="text-sm text-ink/65">Status</p>
                     <p className="mt-2 text-xl font-bold">{booking.status}</p>
                   </div>
                 </div>
-                <div className="mt-8 border-t border-dashed border-black/30 pt-6">
+                <div className="mt-8 border-t border-dashed border-ink/25 pt-6">
                   <div className="flex items-end justify-between">
                     <span className="font-bold">Total</span>
                     <span className="font-mono text-3xl font-black">${booking.totalPrice.toFixed(2)}</span>
@@ -225,7 +210,7 @@ function CheckoutPageContent() {
 
 export default function CheckoutPage() {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-3xl px-4 py-10 sm:px-6"><Skeleton className="h-96" /></main>}>
+    <Suspense fallback={<main className="mx-auto max-w-3xl px-4 py-10 sm:px-6"><Skeleton className="h-96 rounded-2xl" /></main>}>
       <CheckoutPageContent />
     </Suspense>
   );

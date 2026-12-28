@@ -2,28 +2,44 @@
 
 ## Direction
 
-FRAME uses the visual language of a modern projectionist's cue sheet: strict geometry, large showtime numerals, numbered seat maps, alignment rules, and compact ticket details. It is an operational interface, not a decorative cinema theme.
+FRAME's customer pages are a dark auditorium. The room is quiet, and projector light picks out what matters: the film, the seat, the ticket. Admin stays a plain, light work surface.
 
-## Palette
+## Themes
 
-- Black `#090909`: primary background and strong foreground.
-- White `#ffffff`: primary surface and inverse foreground.
-- Safety orange `#ff4d00`: the only chromatic accent, reserved for primary actions, selection, and focus.
-- Neutral hierarchy is produced only with opacity and borders derived from black or white.
-- No gradients, glow, glass, or additional colors.
+Color comes from semantic tokens in `frontend/app/globals.css`: `background`, `foreground`, `surface`, `ink`, `accent`, `accent-ink`. `:root` holds the light admin values. `.cinema`, applied by `frontend/app/(customer)/layout.tsx`, holds the dark ones. Shared components use tokens, never fixed black or white.
+
+| Token | Admin | Customer |
+|---|---|---|
+| `background` | `#ffffff` | `#0b0908` |
+| `surface` | `#ffffff` | `#171310` |
+| `ink` | `#000000` | `#f6efe6` |
+| `accent` | `#ff4d00` | `#ff4d00` |
+| `accent-ink` (text on orange) | `#ffffff` | `#0b0908` |
+
+- Safety orange means action, selection, confirmed status or focus. It is not decoration.
+- `warm` (`#ffc98a`) is projector light. Use it for atmosphere only, never for controls.
+- Gradients, glow and blur are allowed when they behave like light: screen spill, poster backdrops, the header. Film grain stays at 5% opacity.
+- Posters appear in full color. A missing or broken poster gets the designed fallback in `components/poster.tsx`.
 
 ## Typography
 
-Geist is the workhorse interface face. Geist Mono is used for times, identifiers, seat coordinates, prices, and operational labels. Large type is compact and declarative, never a marketing hero.
+Geist is the interface face. Geist Mono is for times, prices and booking numbers. Page headings are large, heavy and tightly tracked. Labels are sentence case.
 
 ## Components and layout
 
 - shadcn/ui source components are owned locally under `frontend/components/ui`.
-- Controls are rectangular with restrained rounding and visible borders.
-- Cards are structural panels rather than floating decorative containers.
-- Seat state uses shape, border, pattern, text, and ARIA labels in addition to color.
-- Desktop seat selection uses a dominant map plus sticky summary; mobile stacks the summary beneath the map.
+- `.panel` holds a group of controls. `.ticket` is reserved for bookings.
+- Seat state uses shape, border, pattern, text and ARIA labels in addition to color.
+- Desktop seat selection uses a dominant map plus a sticky summary; mobile stacks the summary beneath the map.
+
+## 3D
+
+- 3D appears in three places: the landing page, the seat-view preview and the confirmed ticket.
+- Every scene goes through `SceneSlot` and `SceneCanvas` in `frontend/components/three`, loaded with `next/dynamic`. No other page may load three.js.
+- 3D never carries information or controls on its own. It is hidden from assistive technology, and the same facts are in the page.
+- Every scene needs a fallback for missing WebGL.
+- Shapes are built in code. No downloaded models, HDR files or 3D fonts.
 
 ## Motion
 
-Motion is limited to short state transitions on buttons, seats, alerts, and route loading. Reduced-motion preferences are respected.
+Entrances are short and play once. Only the landing page moves with scrolling. With reduced motion on, there is no smooth scrolling or tilt, and scenes show a still frame.

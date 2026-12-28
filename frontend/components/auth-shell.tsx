@@ -1,4 +1,19 @@
 import { AuthForm } from "@/components/auth-form";
+
 export function AuthShell({ mode }: { mode: "login" | "register" }) {
-  return <main className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-2"><section className="hidden bg-black p-12 text-white lg:flex lg:flex-col lg:justify-between"><p className="font-mono text-xs uppercase tracking-[0.25em] text-[var(--accent)]">Admit one / Online</p><div><p className="max-w-lg text-5xl font-black tracking-[-0.06em]">Your seat is a coordinate, not a gamble.</p><p className="mt-5 max-w-md text-white/60">Choose the exact showtime and seat. FRAME confirms live availability before you book.</p></div><p className="font-mono text-xs text-white/40">MOVIE RESERVATION SYSTEM</p></section><section className="flex items-center justify-center bg-white px-5 py-12"><div className="w-full max-w-md"><p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[var(--accent)]">{mode === "login" ? "Welcome back" : "New account"}</p><h1 className="mt-3 text-4xl font-black tracking-[-0.05em]">{mode === "login" ? "Sign in to book." : "Join the programme."}</h1><p className="mb-8 mt-3 text-sm leading-6 text-black/55">{mode === "login" ? "Continue to live showtimes and your reservations." : "Create your customer account to reserve and manage seats."}</p><AuthForm mode={mode} /></div></section></main>;
+  const login = mode === "login";
+  return (
+    <main className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-7xl items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-2">
+      <section className="relative hidden lg:block">
+        <div aria-hidden className="absolute -left-40 -top-40 size-[36rem] rounded-full bg-[radial-gradient(circle,var(--warm),transparent_65%)] opacity-15" />
+        <p className="relative max-w-xl text-balance text-7xl font-black leading-[0.95] tracking-[-0.05em]">The best seat is the one you chose.</p>
+        <p className="relative mt-6 max-w-md text-lg leading-8 text-ink/70">See which seats are free, pick yours, and keep every booking in one place.</p>
+      </section>
+      <section className="panel mx-auto w-full max-w-md p-6 sm:p-9">
+        <h1 className="text-4xl font-black tracking-[-0.04em]">{login ? "Welcome back" : "Create your account"}</h1>
+        <p className="mb-8 mt-3 text-sm leading-6 text-ink/70">{login ? "Sign in to see your bookings and reserve faster." : "Reserve seats and manage your bookings."}</p>
+        <AuthForm mode={mode} />
+      </section>
+    </main>
+  );
 }

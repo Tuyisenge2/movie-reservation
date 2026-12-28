@@ -7,14 +7,14 @@ import { useAuth } from "@/components/auth-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export function AppHeader() {
+export function AppHeader({ translucent = false }: { translucent?: boolean }) {
   const { session, logout } = useAuth();
   const router = useRouter();
   return (
-    <header className="border-b border-white/15 bg-black text-white">
+    <header className={cn("border-b text-white", translucent ? "sticky top-0 z-30 border-white/10 bg-background/70 backdrop-blur-xl" : "border-white/15 bg-black")}>
       <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center gap-y-1 px-4 py-2 sm:flex-nowrap sm:px-6">
         <Link
-          href="/movies"
+          href="/"
           className="mr-2 whitespace-nowrap text-base font-black tracking-[0.04em] sm:mr-8 sm:text-lg"
         >
           Movie Reservation
